@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>MMELE - Body Wordplay Game</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="application-name" content="Mmele">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mmele">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#667eea">
+    <meta name="description" content="100 levels of body-themed word puzzles - A fun wordplay game">
+    
+    <!-- iOS Splash Screens -->
+    <link rel="apple-touch-startup-image" href="splash-2048.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: fixed;
+            width: 100%;
+            overflow-y: auto;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 25px;
+            max-width: 500px;
+            width: 100%;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .title {
+            font-size: 2.5em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 0.9em;
+            font-style: italic;
+        }
+
+        .install-banner {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: none;
+            text-align: center;
+            cursor: pointer;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .install-banner button {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            margin-left: 10px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .offline-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #4caf50;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            display: none;
+        }
+
+        .offline-indicator.show {
+            display: block;
+        }
+
+        .level-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .level-badge {
+            background: #667eea;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .score {
+            font-weight: bold;
+            color: #764ba2;
+            font-size: 1.1em;
+        }
+
+        .puzzle-area {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .clue {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 15px;
+            line-height: 1.5;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .word-display {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            min-height: 50px;
+            align-items: center;
+        }
+
+        .letter-box {
+            width: 45px;
+            height: 45px;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3em;
+            font-weight: bold;
+            text-transform: uppercase;
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .letter-box.filled {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            transform: scale(1.1);
+        }
+
+        .letter-box.revealed {
+            background: #4caf50;
+            border-color: #4caf50;
+            color: white;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .letter-input {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #ddd;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1.3em;
+            font-weight: bold;
+            text-transform: uppercase;
+            outline: none;
+            transition: all 0.3s ease;
+            caret-color: #667eea;
+        }
+
+        .letter-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .letter-input.correct {
+            border-color: #4caf50;
+            background: #e8f5e9;
+            animation: pulse 0.5s ease;
+        }
+
+        .letter-input.wrong {
+            border-color: #f44336;
+            background: #ffebee;
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .hint-text {
+            color: #ff9800;
+            margin-bottom: 15px;
+            min-height: 20px;
+            font-style: italic;
+            transition: all 0.3s ease;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 25px;
+            font-size: 0.95em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a6fd6;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #764ba2;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #6a4192;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(118, 75, 162, 0.4);
+        }
+
+        .btn-hint {
+            background: #ff9800;
+            color: white;
+        }
+
+        .btn-hint:hover {
+            background: #f57c00;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 152, 0, 0.4);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.5s ease;
+            border-radius: 4px;
+        }
+
+        .message {
+            text-align: center;
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: bold;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.success {
+            background: #e8f5e9;
+            color: #4caf50;
+            display: block;
+        }
+
+        .message.error {
+            background: #ffebee;
+            color: #f44336;
+            display: block;
+        }
+
+        .game-complete {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .trophy {
+            font-size: 4em;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @media (max-width: 480px) {
+            .game-container {
+                padding: 15px;
+                border-radius: 15px;
+            }
+            
+            .letter-box {
+                width: 35px;
+                height: 35px;
+                font-size: 1.1em;
+            }
+            
+            .letter-input {
+                width: 40px;
+                height: 40px;
+                font-size: 1.1em;
+            }
+            
+            .title {
+                font-size: 2em;
+            }
+            
+            button {
+                padding: 10px 15px;
+                font-size: 0.85em;
+            }
+        }
+
+        @media (display-mode: standalone) {
+            body {
+                padding-top: env(safe-area-inset-top);
+                padding-bottom: env(safe-area-inset-bottom);
+                padding-left: env(safe-area-inset-left);
+                padding-right: env(safe-area-inset-right);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="offline-indicator" id="offlineIndicator">📱 Offline Ready</div>
+        <div class="install-banner" id="installBanner">
+            Install this game for offline play!
+            <button onclick="installApp()">Install</button>
+        </div>
+        
+        <div class="header">
+            <div class="title">Mmele</div>
+            <div class="subtitle">The Body Wordplay Challenge</div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="level-info">
+            <span class="level-badge" id="levelBadge">Level 1</span>
+            <span class="score" id="scoreDisplay">Score: 0</span>
+        </div>
+
+        <div class="puzzle-area">
+            <div class="clue" id="clueText">Loading...</div>
+            
+            <div class="word-display" id="wordDisplay"></div>
+            
+            <div class="input-area" id="inputArea"></div>
+            
+            <div class="hint-text" id="hintText"></div>
+            
+            <div class="button-group">
+                <button class="btn-primary" onclick="checkAnswer()">Check ✓</button>
+                <button class="btn-hint" onclick="showHint()">💡 Hint</button>
+                <button class="btn-secondary" onclick="skipLevel()">Skip (-5)</button>
+            </div>
+        </div>
+
+        <div class="message" id="message"></div>
+    </div>
+
+    <script>
+        // PWA Installation Handler
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installBanner').style.display = 'block';
+        });
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('User accepted the install prompt');
+                    }
+                    deferredPrompt = null;
+                    document.getElementById('installBanner').style.display = 'none';
+                });
+            }
+        }
+
+        window.addEventListener('appinstalled', () => {
+            document.getElementById('installBanner').style.display = 'none';
+            console.log('App installed successfully');
+        });
+
+        // Offline Detection
+        function updateOnlineStatus() {
+            const indicator = document.getElementById('offlineIndicator');
+            if (navigator.onLine) {
+                indicator.classList.remove('show');
+            } else {
+                indicator.classList.add('show');
+            }
+        }
+
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+
+        // Game Data - 100 levels
+        const levels = [
+            // Easy levels (1-20) - Common body parts
+            {word: "ARM", clue: "This limb helps you wave hello", hint: "Between shoulder and hand", type: "bodypart"},
+            {word: "LEG", clue: "You use these to walk and run", hint: "Below the knee is part of this", type: "bodypart"},
+            {word: "EYE", clue: "The window to your soul", hint: "You use this to see", type: "bodypart"},
+            {word: "EAR", clue: "This hears all the gossip", hint: "On the side of your head", type: "bodypart"},
+            {word: "NOSE", clue: "Right in the middle of your face", hint: "You smell with this", type: "bodypart"},
+            {word: "HAND", clue: "You give a high-five with this", hint: "Has five fingers", type: "bodypart"},
+            {word: "FOOT", clue: "At the bottom of your leg", hint: "You put your shoe on this", type: "bodypart"},
+            {word: "HEAD", clue: "On top of your shoulders", hint: "Contains your brain", type: "bodypart"},
+            {word: "NECK", clue: "Connects head to body", hint: "You wear a scarf around it", type: "bodypart"},
+            {word: "BACK", clue: "Opposite of your front", hint: "You carry a backpack on this", type: "bodypart"},
+            {word: "CHEST", clue: "Between neck and stomach", hint: "Your heart beats inside", type: "bodypart"},
+            {word: "KNEE", clue: "Bendy part of your leg", hint: "Between thigh and shin", type: "bodypart"},
+            {word: "TOES", clue: "Five little piggies", hint: "At the end of your foot", type: "bodypart"},
+            {word: "LIPS", clue: "You kiss with these", hint: "Around your mouth", type: "bodypart"},
+            {word: "TEETH", clue: "White and used for chewing", hint: "You brush these twice a day", type: "bodypart"},
+            {word: "HAIR", clue: "Grows on top of your head", hint: "You get this cut at a barber", type: "bodypart"},
+            {word: "NAIL", clue: "Hard part at fingertip", hint: "You clip these regularly", type: "bodypart"},
+            {word: "JAWS", clue: "Opens and closes your mouth", hint: "A shark has powerful ones", type: "bodypart"},
+            {word: "WAIST", clue: "Between ribs and hips", hint: "You wear a belt here", type: "bodypart"},
+            {word: "SOLE", clue: "Bottom of your foot", hint: "The part that touches the ground", type: "bodypart"},
+            
+            // Medium levels (21-40) - More specific body parts
+            {word: "ANKLE", clue: "Connects foot to leg", hint: "You can twist this joint", type: "bodypart"},
+            {word: "WRIST", clue: "Connects hand to arm", hint: "You wear a watch here", type: "bodypart"},
+            {word: "ELBOW", clue: "Middle joint of your arm", hint: "You bump this with friends", type: "bodypart"},
+            {word: "THIGH", clue: "Upper part of your leg", hint: "Above the knee", type: "bodypart"},
+            {word: "HEART", clue: "Pumps blood through your body", hint: "Symbol of love", type: "organ"},
+            {word: "BRAIN", clue: "Control center of your body", hint: "Inside your skull", type: "organ"},
+            {word: "LUNGS", clue: "You breathe with these", hint: "Two of them in your chest", type: "organ"},
+            {word: "LIVER", clue: "Filters your blood", hint: "Largest internal organ", type: "organ"},
+            {word: "SPINE", clue: "Bones down your back", hint: "Keeps you standing straight", type: "bodypart"},
+            {word: "SKULL", clue: "Protects your brain", hint: "Bone of your head", type: "bodypart"},
+            {word: "MUSCLE", clue: "Helps you move", hint: "Bodybuilders build these", type: "bodypart"},
+            {word: "TENDON", clue: "Connects muscle to bone", hint: "Similar to a ligament", type: "bodypart"},
+            {word: "ARTERY", clue: "Carries blood from heart", hint: "High pressure blood vessel", type: "bodypart"},
+            {word: "SPLEEN", clue: "Part of immune system", hint: "Left side of abdomen", type: "organ"},
+            {word: "KIDNEY", clue: "Filters waste from blood", hint: "You have two of these", type: "organ"},
+            {word: "RETINA", clue: "Light-sensitive eye layer", hint: "At the back of your eye", type: "bodypart"},
+            {word: "PALATE", clue: "Roof of your mouth", hint: "Helps with taste and speech", type: "bodypart"},
+            {word: "TEMPLE", clue: "Side of your forehead", hint: "You rub this when stressed", type: "bodypart"},
+            {word: "NAVEL", clue: "Belly button", hint: "Where umbilical cord was attached", type: "bodypart"},
+            {word: "FEMUR", clue: "Longest bone in body", hint: "Thigh bone", type: "bodypart"},
+            
+            // Hard levels (41-60) - Complex anatomy
+            {word: "PHALANGES", clue: "Bones of fingers and toes", hint: "Three in each finger", type: "bodypart"},
+            {word: "CLAVICLE", clue: "Collarbone", hint: "Connects arm to body", type: "bodypart"},
+            {word: "SCAPULA", clue: "Shoulder blade", hint: "Flat bone on your back", type: "bodypart"},
+            {word: "VERTEBRAE", clue: "Bones of the spine", hint: "Stacked on top of each other", type: "bodypart"},
+            {word: "DIAPHRAGM", clue: "Breathing muscle", hint: "Below the lungs", type: "bodypart"},
+            {word: "ESOPHAGUS", clue: "Food pipe to stomach", hint: "Behind the windpipe", type: "organ"},
+            {word: "PANCREAS", clue: "Produces insulin", hint: "Behind the stomach", type: "organ"},
+            {word: "GALLBLADDER", clue: "Stores bile", hint: "Under the liver", type: "organ"},
+            {word: "APPENDIX", clue: "Small pouch on intestine", hint: "Can become inflamed", type: "organ"},
+            {word: "LYMPHNODE", clue: "Part of lymph system", hint: "Fights infection", type: "bodypart"},
+            {word: "CARTILAGE", clue: "Flexible connective tissue", hint: "In your nose and ears", type: "bodypart"},
+            {word: "LIGAMENT", clue: "Connects bone to bone", hint: "In your knee", type: "bodypart"},
+            {word: "THYMUS", clue: "Immune system gland", hint: "Behind the breastbone", type: "organ"},
+            {word: "TRACHEA", clue: "Windpipe", hint: "Carries air to lungs", type: "bodypart"},
+            {word: "INTESTINE", clue: "Digests food", hint: "Small and large", type: "organ"},
+            {word: "BLADDER", clue: "Stores urine", hint: "In the pelvic area", type: "organ"},
+            {word: "STERNUM", clue: "Breastbone", hint: "Center of chest", type: "bodypart"},
+            {word: "CRANIUM", clue: "Bones of the head", hint: "Protects the brain", type: "bodypart"},
+            {word: "PHARYNX", clue: "Throat area", hint: "Behind mouth and nose", type: "bodypart"},
+            {word: "LARYNX", clue: "Voice box", hint: "Contains vocal cords", type: "bodypart"},
+            
+            // Expert levels (61-80) - Medical terms
+            {word: "OCCIPITAL", clue: "Back of the head bone", hint: "Base of skull", type: "bone"},
+            {word: "MANDIBLE", clue: "Lower jawbone", hint: "Moves when you chew", type: "bone"},
+            {word: "MAXILLA", clue: "Upper jawbone", hint: "Holds upper teeth", type: "bone"},
+            {word: "ULNA", clue: "Inner forearm bone", hint: "From elbow to wrist", type: "bone"},
+            {word: "RADIUS", clue: "Outer forearm bone", hint: "Rotates with the wrist", type: "bone"},
+            {word: "TIBIA", clue: "Shinbone", hint: "Front of lower leg", type: "bone"},
+            {word: "FIBULA", clue: "Smaller lower leg bone", hint: "Behind the shinbone", type: "bone"},
+            {word: "PATELLA", clue: "Kneecap", hint: "Protects knee joint", type: "bone"},
+            {word: "HUMERUS", clue: "Upper arm bone", hint: "Shoulder to elbow", type: "bone"},
+            {word: "PELVIS", clue: "Hip bone structure", hint: "Forms the basin", type: "bone"},
+            {word: "COCCYX", clue: "Tailbone", hint: "Bottom of spine", type: "bone"},
+            {word: "SACRUM", clue: "Triangular bone in pelvis", hint: "Above the tailbone", type: "bone"},
+            {word: "CORONARY", clue: "Heart's blood vessels", hint: "Can be blocked", type: "bodypart"},
+            {word: "ALVEOLI", clue: "Air sacs in lungs", hint: "Where gas exchange happens", type: "bodypart"},
+            {word: "NEURON", clue: "Nerve cell", hint: "Transmits signals", type: "cell"},
+            {word: "SYNAPSE", clue: "Nerve connection point", hint: "Between neurons", type: "bodypart"},
+            {word: "CORTEX", clue: "Outer brain layer", hint: "Responsible for thinking", type: "bodypart"},
+            {word: "EPIDERMIS", clue: "Outer skin layer", hint: "Protects from environment", type: "bodypart"},
+            {word: "FOLLICLE", clue: "Where hair grows from", hint: "In the skin", type: "bodypart"},
+            {word: "UVULA", clue: "Dangling throat tissue", hint: "At back of mouth", type: "bodypart"},
+            
+            // Master levels (81-100) - Advanced terminology
+            {word: "MITOCHONDRIA", clue: "Powerhouse of the cell", hint: "Produces energy", type: "cell"},
+            {word: "HEMOGLOBIN", clue: "Red blood cell protein", hint: "Carries oxygen", type: "molecule"},
+            {word: "CHROMOSOME", clue: "DNA structure in cells", hint: "46 in humans", type: "cell"},
+            {word: "LYMPHOCYTE", clue: "White blood cell type", hint: "Fights viruses", type: "cell"},
+            {word: "CEREBELLUM", clue: "Back part of brain", hint: "Controls balance", type: "bodypart"},
+            {word: "HYPOTHALAMUS", clue: "Brain region", hint: "Regulates body temperature", type: "bodypart"},
+            {word: "PITUITARY", clue: "Master gland", hint: "Controls other glands", type: "gland"},
+            {word: "THYROID", clue: "Neck gland", hint: "Controls metabolism", type: "gland"},
+            {word: "ESTROGEN", clue: "Female hormone", hint: "Development hormone", type: "hormone"},
+            {word: "TESTOSTERONE", clue: "Male hormone", hint: "Muscle building hormone", type: "hormone"},
+            {word: "INSULIN", clue: "Sugar-regulating hormone", hint: "From pancreas", type: "hormone"},
+            {word: "ADRENALINE", clue: "Fight or flight hormone", hint: "From adrenal glands", type: "hormone"},
+            {word: "CAPILLARY", clue: "Smallest blood vessel", hint: "Connects arteries to veins", type: "bodypart"},
+            {word: "PLATELET", clue: "Blood clotting cell", hint: "Stops bleeding", type: "cell"},
+            {word: "ANTIBODY", clue: "Immune defense protein", hint: "Fights specific invaders", type: "molecule"},
+            {word: "ENZYME", clue: "Biological catalyst", hint: "Speeds up reactions", type: "molecule"},
+            {word: "MENINGES", clue: "Brain covering layers", hint: "Protects CNS", type: "bodypart"},
+            {word: "SINUS", clue: "Air cavity in skull", hint: "Can become congested", type: "bodypart"},
+            {word: "AORTA", clue: "Largest artery", hint: "From heart to body", type: "bodypart"},
+            {word: "VENA CAVA", clue: "Largest vein", hint: "Returns blood to heart", type: "bodypart"}
+        ];
+
+        // Game State
+        let currentLevel = 0;
+        let score = 0;
+        let revealedLetters = 0;
+        let gameState = {
+            currentLevel: 0,
+            score: 0,
+            highestLevel: 1
+        };
+
+        // Load saved game state
+        function loadGameState() {
+            const saved = localStorage.getItem('mmeleGameState');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    gameState = { ...gameState, ...parsed };
+                    currentLevel = gameState.currentLevel;
+                    score = gameState.score;
+                } catch (e) {
+                    console.log('Error loading game state');
+                }
+            }
+        }
+
+        // Save game state
+        function saveGameState() {
+            gameState.currentLevel = currentLevel;
+            gameState.score = score;
+            if (currentLevel + 1 > gameState.highestLevel) {
+                gameState.highestLevel = currentLevel + 1;
+            }
+            localStorage.setItem('mmeleGameState', JSON.stringify(gameState));
+        }
+
+        // Initialize game
+        function initGame() {
+            loadGameState();
+            updateDisplay();
+            loadLevel();
+        }
+
+        // Load current level
+        function loadLevel() {
+            if (currentLevel >= levels.length) {
+                showGameComplete();
+                return;
+            }
+
+            const level = levels[currentLevel];
+            revealedLetters = 0;
+            
+            document.getElementById('levelBadge').textContent = `Level ${currentLevel + 1}`;
+            document.getElementById('clueText').textContent = level.clue;
+            document.getElementById('hintText').textContent = '';
+            document.getElementById('message').className = 'message';
+            document.getElementById('message').textContent = '';
+            
+            createWordDisplay();
+            createInputFields();
+            updateProgress();
+            updateScore();
+            saveGameState();
+        }
+
+        // Create word display
+        function createWordDisplay() {
+            const word = levels[currentLevel].word;
+            const wordDisplay = document.getElementById('wordDisplay');
+            wordDisplay.innerHTML = '';
+            
+            for (let i = 0; i < word.length; i++) {
+                const letterBox = document.createElement('div');
+                letterBox.className = 'letter-box';
+                if (i < revealedLetters) {
+                    letterBox.textContent = word[i];
+                    letterBox.classList.add('revealed');
+                }
+                letterBox.id = `letter-${i}`;
+                wordDisplay.appendChild(letterBox);
+            }
+        }
+
+        // Create input fields
+        function createInputFields() {
+            const word = levels[currentLevel].word;
+            const inputArea = document.getElementById('inputArea');
+            inputArea.innerHTML = '';
+            
+            for (let i = 0; i < word.length; i++) {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.maxLength = 1;
+                input.className = 'letter-input';
+                input.id = `input-${i}`;
+                input.autocomplete = 'off';
+                input.autocapitalize = 'off';
+                input.spellcheck = false;
+                input.addEventListener('input', handleInput);
+                input.addEventListener('keydown', handleKeyDown);
+                input.addEventListener('focus', (e) => e.target.select());
+                inputArea.appendChild(input);
+            }
+            
+            setTimeout(() => {
+                const firstInput = document.getElementById('input-0');
+                if (firstInput) firstInput.focus();
+            }, 100);
+        }
+
+        // Handle input
+        function handleInput(e) {
+            const input = e.target;
+            const value = input.value.toUpperCase();
+            
+            if (!/^[A-Z]$/.test(value)) {
+                input.value = '';
+                return;
+            }
+            
+            input.value = value;
+            
+            const currentId = parseInt(input.id.split('-')[1]);
+            const nextInput = document.getElementById(`input-${currentId + 1}`);
+            if (nextInput && value) {
+                nextInput.focus();
+            }
+        }
+
+        // Handle keyboard navigation
+        function handleKeyDown(e) {
+            const input = e.target;
+            const currentId = parseInt(input.id.split('-')[1]);
+            
+            if (e.key === 'Backspace' && !input.value) {
+                const prevInput = document.getElementById(`input-${currentId - 1}`);
+                if (prevInput) {
+                    prevInput.focus();
+                    prevInput.value = '';
+                }
+            } else if (e.key === 'Enter') {
+                checkAnswer();
+            } else if (e.key === 'ArrowRight') {
+                const nextInput = document.getElementById(`input-${currentId + 1}`);
+                if (nextInput) nextInput.focus();
+            } else if (e.key === 'ArrowLeft') {
+                const prevInput = document.getElementById(`input-${currentId - 1}`);
+                if (prevInput) prevInput.focus();
+            }
+        }
+
+        // Check answer
+        function checkAnswer() {
+            const word = levels[currentLevel].word;
+            let userAnswer = '';
+            let allCorrect = true;
+            
+            for (let i = 0; i < word.length; i++) {
+                const input = document.getElementById(`input-${i}`);
+                if (!input) continue;
+                
+                const value = input.value.toUpperCase();
+                userAnswer += value;
+                
+                if (value === word[i]) {
+                    input.classList.add('correct');
+                    input.classList.remove('wrong');
+                } else {
+                    input.classList.add('wrong');
+                    input.classList.remove('correct');
+                    allCorrect = false;
+                }
+            }
+            
+            const message = document.getElementById('message');
+            
+            if (allCorrect && userAnswer.length === word.length) {
+                message.textContent = '🎉 Correct! Amazing work!';
+                message.className = 'message success';
+                score += 10;
+                updateScore();
+                saveGameState();
+                
+                revealAllLetters();
+                
+                // Vibrate on mobile if supported
+                if (navigator.vibrate) {
+                    navigator.vibrate(200);
+                }
+                
+                setTimeout(() => {
+                    currentLevel++;
+                    loadLevel();
+                }, 2000);
+            } else {
+                message.textContent = '❌ Not quite right. Try again!';
+                message.className = 'message error';
+                score = Math.max(0, score - 2);
+                updateScore();
+                saveGameState();
+                
+                if (navigator.vibrate) {
+                    navigator.vibrate([100, 50, 100]);
+                }
+                
+                setTimeout(() => {
+                    clearInputs();
+                    message.className = 'message';
+                    message.textContent = '';
+                }, 1500);
+            }
+        }
+
+        // Reveal all letters
+        function revealAllLetters() {
+            const word = levels[currentLevel].word;
+            for (let i = 0; i < word.length; i++) {
+                const letterBox = document.getElementById(`letter-${i}`);
+                if (letterBox) {
+                    letterBox.textContent = word[i];
+                    letterBox.classList.add('revealed');
+                }
+            }
+        }
+
+        // Clear inputs
+        function clearInputs() {
+            const word = levels[currentLevel].word;
+            for (let i = 0; i < word.length; i++) {
+                const input = document.getElementById(`input-${i}`);
+                if (input) {
+                    input.value = '';
+                    input.classList.remove('correct', 'wrong');
+                }
+            }
+            
+            const firstInput = document.getElementById('input-0');
+            if (firstInput) first

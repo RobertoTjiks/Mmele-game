@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Icon Generator for Mmele</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #667eea;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+        }
+        canvas {
+            display: none;
+        }
+        .icon-preview {
+            margin: 20px 0;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin: 10px;
+        }
+        #downloadAll {
+            background: #4caf50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Mmele Icon Generator</h1>
+        <p>Generates all required icon sizes for your PWA</p>
+        <canvas id="canvas" width="512" height="512"></canvas>
+        <div class="icon-preview">
+            <img id="preview" src="" alt="Icon Preview" style="width: 192px; height: 192px;">
+        </div>
+        <button onclick="generateIcons()">Generate All Icons</button>
+        <button id="downloadAll" onclick="downloadAllIcons()">Download All</button>
+        <div id="status"></div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const preview = document.getElementById('preview');
+        const status = document.getElementById('status');
+        
+        function createIcon(size) {
+            canvas.width = size;
+            canvas.height = size;
+            
+            // Background gradient
+            const gradient = ctx.createLinearGradient(0, 0, size, size);
+            gradient.addColorStop(0, '#667eea');
+            gradient.addColorStop(1, '#764ba2');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, size, size);
+            
+            // White circle
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(size/2, size/2, size*0.35, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Letter M
+            ctx.fillStyle = '#667eea';
+            ctx.font = `bold ${size*0.45}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('M', size/2, size/2);
+            
+            return canvas.toDataURL('image/png');
+        }
+        
+        function generateIcons() {
+            const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
+            const iconData = createIcon(192);
+            preview.src = iconData;
+            
+            // Store all icons
+            window.icons = {};
+            sizes.forEach(size => {
+                window.icons[size] = createIcon(size);
+            });
+            
+            status.innerHTML = '✅ Icons generated! Click "Download All" to save them.';
+        }
+        
+        function downloadAllIcons() {
+            if (!window.icons) {
+                status.innerHTML = '❌ Please generate icons first!';
+                return;
+            }
+            
+            const sizes = Object.keys(window.icons);
+            sizes.forEach(size => {
+                const link = document.createElement('a');
+                link.download = `icon-${size}.png`;
+                link.href = window.icons[size];
+                link.click();
+            });
+            
+            status.innerHTML = '✅ Downloading all icons...';
+        }
+        
+        // Auto-generate on load
+        generateIcons();
+    </script>
+</body>
+</html>
